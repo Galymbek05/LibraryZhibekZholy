@@ -49,7 +49,7 @@ const photo = a => '<div class="ph">' + (a.photo ? '<img src="' + url(a.photo) +
 const card = a => '<a class="card" href="#' + esc(a.id) + '">' + photo(a) + '<div class="t"><b>' + esc(a.name) + '</b><small>' + esc(a.years) + '</small></div></a>';
 
 function home() {
-  app.innerHTML = '<input id="q" type="search" placeholder="Поиск по автору или названию книги" aria-label="Поиск"><div id="list"></div>';
+  app.innerHTML = '<p style="text-align:right"><a href="admin.html">+ Добавить автора или книгу</a></p><input id="q" type="search" placeholder="Поиск по автору или названию книги" aria-label="Поиск"><div id="list"></div>';
   const q = document.getElementById('q');
   const draw = () => {
     const s = q.value.trim().toLowerCase();
