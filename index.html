@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Цифровая библиотека Жибек жолы</title>
+<style>
+:root{--bg:#faf6ee;--card:#fff;--ink:#2b241c;--muted:#7a6d5c;--accent:#8a3b23;--line:#e6dccb}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Georgia,"Times New Roman",serif}
+header{padding:40px 20px 28px;text-align:center;border-bottom:1px solid var(--line)}
+h1{margin:0;font-size:clamp(26px,6vw,40px);line-height:1.2}
+h1 a{color:inherit;text-decoration:none}
+header p{margin:8px 0 0;color:var(--muted)}
+main{max-width:960px;margin:0 auto;padding:24px 16px 48px}
+a{color:var(--accent)}
+input{width:100%;padding:12px 16px;font:inherit;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+h2{font-size:22px;margin:32px 0 12px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;text-decoration:none;color:inherit;display:block}
+.card:hover,.card:focus-visible{border-color:var(--accent)}
+.ph{aspect-ratio:4/5;background:#efe6d6;display:flex;align-items:center;justify-content:center;font-size:56px;overflow:hidden}
+.ph img{width:100%;height:100%;object-fit:cover}
+.card div.t{padding:12px 14px}
+.card b{display:block;line-height:1.35}
+small{color:var(--muted)}
+.top{display:flex;gap:24px;flex-wrap:wrap;margin-top:16px}
+.top .ph{width:220px;border-radius:14px}
+.top>div:last-child{flex:1;min-width:240px}
+.row{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin-bottom:8px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+audio{width:100%}
+p.text{white-space:pre-line}
+footer{text-align:center;color:var(--muted);padding:24px;border-top:1px solid var(--line);font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <h1><a href="#">Цифровая библиотека Жибек жолы</a></h1>
+  <p>Авторы нашего села · Аршалынский район</p>
+</header>
+<main id="app"><noscript>Для просмотра сайта включите JavaScript.</noscript></main>
+<footer>Произведения публикуются с согласия авторов или их семей.</footer>
+<script src="authors.js"></script>
+<script>
+const app = document.getElementById('app');
+const esc = s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const url = s => /^\s*javascript:/i.test(s || '') ? '#' : esc(s);
+const photo = a => '<div class="ph">' + (a.photo ? '<img src="' + url(a.photo) + '" alt="' + esc(a.name) + '">' : '🪶') + '</div>';
+const card = a => '<a class="card" href="#' + esc(a.id) + '">' + photo(a) + '<div class="t"><b>' + esc(a.name) + '</b><small>' + esc(a.years) + '</small></div></a>';
+
+function home() {
+  app.innerHTML = '<input id="q" type="search" placeholder="Поиск по автору или названию книги" aria-label="Поиск"><div id="list"></div>';
+  const q = document.getElementById('q');
+  const draw = () => {
+    const s = q.value.trim().toLowerCase();
+    const found = AUTHORS.filter(a => [a.name, ...(a.books || []).map(b => b.title)].join(' ').toLowerCase().includes(s));
+    const block = (title, items) => items.length ? '<h2>' + title + '</h2><div class="grid">' + items.map(card).join('') + '</div>' : '';
+    document.getElementById('list').innerHTML =
+      block('Авторы', found.filter(a => !a.young)) + block('Молодые голоса', found.filter(a => a.young))
+      || '<p>Ничего не найдено.</p>';
+  };
+  q.oninput = draw;
+  draw();
+}
+
+function author(a) {
+  const section = (title, html) => html ? '<h2>' + title + '</h2>' + html : '';
+  const text = t => t ? '<p class="text">' + esc(t) + '</p>' : '';
+  const links = list => (list || []).map(l => '<div class="row"><a href="' + url(l.url) + '" target="_blank" rel="noopener">' + esc(l.title) + '</a></div>').join('');
+  const books = (a.books || []).map(b => '<div class="row"><span>📖 ' + esc(b.title) + '</span><span><a href="' + url(b.file) + '" target="_blank" rel="noopener">Читать</a> · <a href="' + url(b.file) + '" download>Скачать</a></span></div>').join('');
+  const audio = (a.audio || []).map(x => '<div class="row"><span>' + esc(x.title) + '</span><audio controls preload="none" src="' + url(x.file) + '"></audio></div>').join('');
+  app.innerHTML = '<a href="#">← Все авторы</a><div class="top">' + photo(a) +
+    '<div><h2 style="margin-top:0">' + esc(a.name) + '</h2><small>' + esc(a.years) + '</small>' + text(a.connection) + '</div></div>' +
+    section('Биография', text(a.bio)) +
+    section('Цифровая полка', books || '<p>Произведения скоро появятся.</p>') +
+    section('Живой голос', audio + links(a.videos)) +
+    section('Литературная география', text(a.places)) +
+    section('Исследователям', links(a.links));
+}
+
+function route() {
+  const a = AUTHORS.find(x => '#' + x.id === decodeURIComponent(location.hash));
+  a ? author(a) : home();
+  scrollTo(0, 0);
+}
+addEventListener('hashchange', route);
+route();
+</script>
+</body>
+</html>
